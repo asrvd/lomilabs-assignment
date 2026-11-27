@@ -224,3 +224,36 @@ export async function createVersion(documentId: string, fileBuffer: Buffer) {
 
   return { document: latest.document, version, superseded }
 }
+
+export async function retryLatestVersion(documentId: string) {
+  const latest = await prisma.documentVersion.findFirst({
+    where: { documentId },
+    orderBy: { version: "desc" },
+    include: { document: true },
+  })
+  if (!latest) throw new AppError(404, "not_found", "Document not found")
+
+  // Conditional on "failed" so a concurrent retry, upload or sweep can't be clobbered.
+  const { count } = await prisma.documentVersion.updateMany({
+    where: { id: latest.id, status: "failed" },
+    data: { status: "queued", error: null, heartbeatAt: null },
+  })
+  if (count === 0) {
+    const current = await prisma.documentVersion.findUniqueOrThrow({
+      where: { id: latest.id },
+      select: { status: true },
+    })
+    throw new AppError(
+      409,
+      "not_retryable",
+      `Version ${latest.version} is ${current.status}, only failed versions can be retried`
+    )
+  }
+
+  const version = await prisma.documentVersion.findUniqueOrThrow({
+    where: { id: latest.id },
+  })
+  await enqueueExtraction(version.id)
+
+  return { document: latest.document, version }
+}

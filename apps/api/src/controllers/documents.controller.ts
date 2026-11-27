@@ -80,6 +80,16 @@ const DocumentController = {
     res.json(toDocumentVersionDetail(result))
   },
 
+  retryDocument: async (
+    req: Request,
+    res: Response<UploadResponse | ApiError>
+  ) => {
+    const params = parseOr400(IdParams, req.params, res, "invalid_params")
+    if (!params) return
+    const result = await documentsService.retryLatestVersion(params.id)
+    res.status(202).json(toUploadResponse(result))
+  },
+
   createDocumentVersion: async (
     req: Request,
     res: Response<UploadResponse | ApiError>
