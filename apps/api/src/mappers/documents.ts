@@ -78,7 +78,7 @@ function finalValue(value: string | null, review: ReviewView | null) {
   return review?.action === "corrected" ? review.correctedValue : value;
 }
 
-function toValueView(v: ValueWithLineage, fieldType: ValueView["type"]): ValueView {
+export function toValueView(v: ValueWithLineage, fieldType: ValueView["type"]): ValueView {
   const latestReview = toReviewView(v.reviews[0]);
   const prev = v.previousValue;
   const previous = prev

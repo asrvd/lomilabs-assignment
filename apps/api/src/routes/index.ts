@@ -3,6 +3,7 @@ import express from "express"
 
 import DocumentController from "../controllers/documents.controller"
 import HealthController from "../controllers/health.controller"
+import ValueController from "../controllers/values.controller"
 
 import { uploadPdf } from "../middleware/upload"
 
@@ -19,5 +20,8 @@ router.get(
   "/documents/:id/versions/:version",
   DocumentController.getDocumentVersion
 )
+
+// value routes
+router.post("/values/:id/review", ValueController.reviewValue)
 
 export default router
