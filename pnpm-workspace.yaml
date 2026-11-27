@@ -10,3 +10,4 @@ allowBuilds:
   msgpackr-extract: false
   '@prisma/engines': true
   prisma: true
+  protobufjs: false

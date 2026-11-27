@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
-  "globalPassThroughEnv": ["PORT", "DATABASE_URL", "REDIS_URL", "*_API_KEY", "UPLOAD_DIR"],
+  "globalPassThroughEnv": ["PORT", "DATABASE_URL", "REDIS_URL", "*_API_KEY", "UPLOAD_DIR", "ANTHROPIC_MODEL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

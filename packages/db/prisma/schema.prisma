@@ -82,8 +82,9 @@ model ExtractedValue {
   versionId       String
   version         DocumentVersion @relation(fields: [versionId], references: [id])
   field           String
-  value           String?         // null = gap
-  evidence        String?
+  value           String?         // null = gap; normalised form
+  rawValue        String?         // value as the LLM returned it, pre-normalisation
+  evidence       String?
   gapReason       String?
   status          ValueStatus     @default(pending)  // only written via applyReview()
   previousValueId String?         // same field on the previous version

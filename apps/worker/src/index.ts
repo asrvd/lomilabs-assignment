@@ -1,5 +1,6 @@
 import { EXTRACT_QUEUE, type ExtractJob } from "@lomi/shared"
 import { Worker } from "bullmq"
+import { prisma } from "@lomi/db"
 
 const redisUrl = process.env.REDIS_URL ?? "redis://localhost:6379"
 
@@ -7,6 +8,31 @@ const worker = new Worker<ExtractJob>(
   EXTRACT_QUEUE,
   async (job) => {
     console.log(`received job ${job.id}`)
+
+    const { versionId } = job.data
+
+    const claimed = await prisma.documentVersion.updateMany({
+      where: { id: versionId, status: { in: ["queued", "failed"] } },
+      data: {
+        status: "extracting",
+        heartbeatAt: new Date(),
+        attempts: { increment: 1 },
+        error: null,
+      },
+    });
+
+    if (claimed.count === 0) return;
+
+    const version = await prisma.documentVersion.findUniqueOrThrow({
+      where: { id: versionId },
+      include: { document: true },
+    });
+
+
+
+
+
+
   },
   {
     connection: { url: redisUrl, maxRetriesPerRequest: null, concurrency: 2 },
