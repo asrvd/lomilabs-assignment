@@ -1,11 +1,23 @@
 import {
   CreateDocumentBody,
+  IdParams,
+  VersionParams,
   type ApiError,
+  type DocumentDetail,
+  type DocumentListItem,
+  type DocumentVersionDetail,
+  type Progress,
   type UploadResponse,
 } from "@lomi/shared"
 import type { Request, Response } from "express"
 import { parseOr400 } from "../lib/validate"
-import { toUploadResponse } from "../mappers/documents"
+import {
+  toDocumentDetail,
+  toDocumentListItem,
+  toDocumentVersionDetail,
+  toProgress,
+  toUploadResponse,
+} from "../mappers/documents"
 import * as documentsService from "../services/documents.service"
 
 const DocumentController = {
@@ -28,6 +40,44 @@ const DocumentController = {
     })
 
     res.status(202).json(toUploadResponse(result))
+  },
+
+  listDocuments: async (_req: Request, res: Response<DocumentListItem[]>) => {
+    const rows = await documentsService.listDocuments()
+    res.json(rows.map(toDocumentListItem))
+  },
+
+  getDocument: async (
+    req: Request,
+    res: Response<DocumentDetail | ApiError>
+  ) => {
+    const params = parseOr400(IdParams, req.params, res, "invalid_params")
+    if (!params) return
+    const result = await documentsService.getDocumentAtVersion(params.id)
+    res.json(toDocumentDetail(result))
+  },
+
+  getDocumentProgress: async (
+    req: Request,
+    res: Response<Progress | ApiError>
+  ) => {
+    const params = parseOr400(IdParams, req.params, res, "invalid_params")
+    if (!params) return
+    const counts = await documentsService.getDocumentProgress(params.id)
+    res.json(toProgress(counts))
+  },
+
+  getDocumentVersion: async (
+    req: Request,
+    res: Response<DocumentVersionDetail | ApiError>
+  ) => {
+    const params = parseOr400(VersionParams, req.params, res, "invalid_params")
+    if (!params) return
+    const result = await documentsService.getDocumentAtVersion(
+      params.id,
+      params.version
+    )
+    res.json(toDocumentVersionDetail(result))
   },
 }
 
