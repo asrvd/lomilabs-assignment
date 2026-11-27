@@ -28,8 +28,13 @@ services:
 
   migrate:
     build: { context: ., args: { APP: "@lomi/db" } }
-    environment: *env
-    command: pnpm --filter @lomi/db db:deploy
+    environment:
+      <<: *env
+      FIXTURES_DIR: /fixtures
+    command: sh -c "pnpm --filter @lomi/db db:deploy && pnpm --filter @lomi/db db:seed"
+    volumes:
+      - ./fixtures:/fixtures:ro
+      - uploads:/data/uploads
     depends_on:
       postgres: { condition: service_healthy }
 

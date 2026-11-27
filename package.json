@@ -11,7 +11,8 @@
     "test": "turbo test",
     "typecheck": "turbo typecheck",
     "format": "turbo format",
-    "db:migrate": "pnpm --filter @lomi/db db:migrate"
+    "db:migrate": "pnpm --filter @lomi/db db:migrate",
+    "db:seed": "turbo run build --filter=@lomi/storage && pnpm --filter @lomi/db db:seed"
   },
   "devDependencies": {
     "@lomi/eslint-config": "workspace:*",
