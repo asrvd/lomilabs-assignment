@@ -6,3 +6,10 @@ export type ExtractJob = {
 };
 
 export const extractJobId = (versionId: string) => `extract:${versionId}`;
+
+export const EXTRACT_JOB_OPTIONS = {
+  attempts: 3,
+  backoff: { type: "exponential" as const, delay: 5_000 },
+  removeOnComplete: true,
+  removeOnFail: true,
+};

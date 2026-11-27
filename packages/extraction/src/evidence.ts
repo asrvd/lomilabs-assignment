@@ -11,6 +11,9 @@ const emptyToNull = z
   .nullish()
   .transform((s) => (s == null || s.trim() === "" ? null : s.trim()))
 
+// Used when the model leaves a field empty without saying why.
+export const NO_REASON_GIVEN = "no_reason_given"
+
 const FieldOutputSchema = z.object({
   evidence: emptyToNull,
   value: emptyToNull,
@@ -106,7 +109,7 @@ function gap(def: DocumentFieldDef, gapReason: string, rawValue: string | null =
 
 function groundField(def: DocumentFieldDef, doc: IndexedText, out: z.infer<typeof FieldOutputSchema>): GroundedField {
   const { value, evidence: claimed, gapReason } = out
-  if (value === null) return gap(def, gapReason ?? "Not found in document")
+  if (value === null) return gap(def, gapReason ?? NO_REASON_GIVEN)
 
   // 1. Locate the model's evidence quote in the document.
   const span = claimed ? findAll(doc, claimed)[0] : undefined
@@ -146,7 +149,12 @@ function groundField(def: DocumentFieldDef, doc: IndexedText, out: z.infer<typeo
 // one entry per expected field, in schema order.
 export function groundOutput(type: DocumentType, text: string, output: unknown): GroundedField[] {
   if (typeof output !== "object" || output === null || Array.isArray(output)) {
-    throw new LlmError("Model output is not a JSON object", true, output)
+    throw new LlmError(
+      "Claude's answer wasn't in the expected format.",
+      true,
+      output,
+      "Model output is not a JSON object",
+    )
   }
   const record = output as Record<string, unknown>
   const doc = indexText(text)

@@ -1,6 +1,6 @@
 import type { DocumentFieldDef, DocumentFieldType } from "@lomi/shared"
 
-import type { GroundedField } from "./evidence"
+import { NO_REASON_GIVEN, type GroundedField } from "./evidence"
 
 // Canonical formats written to ExtractedValue.value:
 //   string  -> trimmed, whitespace collapsed
@@ -220,7 +220,7 @@ export type FinalField = {
 export function normaliseField(g: GroundedField): FinalField {
   const base = { field: g.def.field, rawValue: g.rawValue, evidence: g.evidence }
   if (g.rawValue === null || g.gapReason !== null) {
-    return { ...base, value: null, gapReason: g.gapReason ?? "Not found in document" }
+    return { ...base, value: null, gapReason: g.gapReason ?? NO_REASON_GIVEN }
   }
   const res = normaliseValue(g.def, g.rawValue)
   if (!res.ok) {

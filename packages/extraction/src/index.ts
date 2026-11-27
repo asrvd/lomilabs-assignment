@@ -6,7 +6,7 @@ import { normaliseField, type FinalField } from "./normalise"
 
 export { parsePdf } from "./parse"
 export { buildPrompt, PROMPT_VERSION, SYSTEM_PROMPT } from "./prompt"
-export { callLlm, DEFAULT_MODEL, LlmError, type LlmExtraction } from "./llm"
+export { callLlm, DEFAULT_MODEL, LlmError, renderPrompt, type LlmExtraction } from "./llm"
 export { groundOutput, type GroundedField } from "./evidence"
 export { normaliseField, normaliseValue, type FinalField, type NormaliseResult } from "./normalise"
 
