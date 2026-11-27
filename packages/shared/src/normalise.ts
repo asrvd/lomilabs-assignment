@@ -30,8 +30,6 @@ function isNegative(raw: string): boolean {
   return /^(?:[$€£]\s*)?[-−–]\s*[$€£]?\s*\d/.test(s) || /^\(.*\d.*\)$/.test(s)
 }
 
-/* ---------------------------------- string --------------------------------- */
-
 function normaliseString(raw: string): NormaliseResult {
   const v = raw
     .replace(/\s+/g, " ")
@@ -41,8 +39,6 @@ function normaliseString(raw: string): NormaliseResult {
     .trim()
   return v ? ok(v) : fail("empty value")
 }
-
-/* ---------------------------------- money ---------------------------------- */
 
 const MULTIPLIERS: Record<string, number> = {
   k: 1e3,
@@ -68,8 +64,6 @@ function normaliseMoney(raw: string): NormaliseResult {
 
   return ok(amount.toFixed(2))
 }
-
-/* --------------------------------- number ---------------------------------- */
 
 const ONES: Record<string, number> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
@@ -124,8 +118,6 @@ function normaliseNumber(raw: string, def: DocumentFieldDef): NormaliseResult {
   return ok(formatDecimal(n))
 }
 
-/* --------------------------------- percent --------------------------------- */
-
 function normalisePercent(raw: string, opts: NormaliseOptions): NormaliseResult {
   const nums = extractNumbers(raw)
   if (nums.length === 0) return fail("no percentage found")
@@ -140,8 +132,6 @@ function normalisePercent(raw: string, opts: NormaliseOptions): NormaliseResult 
   if (isNegative(raw)) n = -n
   return ok(formatDecimal(n))
 }
-
-/* ----------------------------------- date ---------------------------------- */
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
@@ -190,8 +180,6 @@ function normaliseDate(raw: string): NormaliseResult {
   if (new RegExp(`\\b${MONTH_NAME}\\s+\\d{4}\\b`, "i").test(s)) return fail("date has no day")
   return fail("unrecognised date format")
 }
-
-/* ---------------------------------- entry ---------------------------------- */
 
 export type NormaliseOptions = {
   // Treat a unitless number in a percent field as percentage points ("3.9" -> 3.9%).

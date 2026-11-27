@@ -113,7 +113,7 @@ type DocumentAtVersion = Awaited<ReturnType<typeof getDocumentAtVersion>>;
 function buildDetail(r: DocumentAtVersion) {
   const defs = DocumentFields[r.document.type];
   const byField = new Map(r.version.values.map((v) => [v.field, v]));
-  // Schema order first, then anything not in the schema (shouldn't happen).
+  // Values outside the schema shouldn't exist, but are kept (at the end) rather than dropped.
   const known = new Set(defs.map((d) => d.field));
   const values: ValueView[] = [
     ...defs.flatMap((d) => {

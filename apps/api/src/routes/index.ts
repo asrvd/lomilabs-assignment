@@ -11,7 +11,6 @@ const router = express.Router() as Router
 
 router.get("/health", HealthController)
 
-// document routes
 router.get("/documents", DocumentController.listDocuments)
 router.post("/documents", uploadPdf, DocumentController.createDocument)
 router.get("/documents/:id", DocumentController.getDocument)
@@ -21,7 +20,6 @@ router.get(
   DocumentController.getDocumentVersion
 )
 
-// value routes
 router.post("/values/:id/review", ValueController.reviewValue)
 
 export default router

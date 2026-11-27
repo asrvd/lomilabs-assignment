@@ -129,7 +129,6 @@ function classify(err: unknown): LlmError {
   )
 }
 
-// Full rendered prompt as persisted on ExtractionRun.prompt.
 export function renderPrompt(type: DocumentType, text: string): string {
   const built = buildPrompt(type, text)
   return `[${built.version}]\n\n# system\n${built.system}\n\n# user\n${built.user}`

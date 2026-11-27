@@ -30,8 +30,6 @@ export type GroundedField = {
   gapReason: string | null
 }
 
-/* ----------------------------- fuzzy text search ---------------------------- */
-
 // Comparison ignores case, whitespace runs, and typographic variants that PDF
 // text extraction and models both tend to swap.
 function canonChar(ch: string): string {
@@ -101,8 +99,6 @@ function surroundingLine(source: string, span: Span): string {
   return source.slice(start, end).trim()
 }
 
-/* --------------------------------- grounding -------------------------------- */
-
 function gap(def: DocumentFieldDef, gapReason: string, rawValue: string | null = null, evidence: string | null = null): GroundedField {
   return { def, rawValue, evidence, gapReason }
 }
@@ -111,12 +107,10 @@ function groundField(def: DocumentFieldDef, doc: IndexedText, out: z.infer<typeo
   const { value, evidence: claimed, gapReason } = out
   if (value === null) return gap(def, gapReason ?? NO_REASON_GIVEN)
 
-  // 1. Locate the model's evidence quote in the document.
   const span = claimed ? findAll(doc, claimed)[0] : undefined
 
-  // 2. Quote not found (paraphrased / stitched / "..."): fall back to the
-  //    value itself, but only if it occurs exactly once so we don't attach
-  //    the wrong context.
+  // Quote not found (paraphrased / stitched / "..."): fall back to the value
+  // itself, but only if it occurs exactly once so we don't attach the wrong context.
   if (!span) {
     const hits = findAll(doc, value)
     if (hits.length !== 1) {
@@ -129,7 +123,6 @@ function groundField(def: DocumentFieldDef, doc: IndexedText, out: z.infer<typeo
 
   const evidence = doc.source.slice(span.start, span.end).trim()
 
-  // 3. The value must be supported by the quote.
   if (containsFuzzy(evidence, value)) return { def, rawValue: value, evidence, gapReason: null }
 
   // Numeric fields: accept a reformatted value if the same number appears in
@@ -144,9 +137,7 @@ function groundField(def: DocumentFieldDef, doc: IndexedText, out: z.infer<typeo
   return gap(def, "Value not found in its evidence quote", value, evidence)
 }
 
-// Validates the model's JSON against the expected fields for this document
-// type and checks every value against the source text. Always returns exactly
-// one entry per expected field, in schema order.
+// Always returns exactly one entry per expected field, in schema order.
 export function groundOutput(type: DocumentType, text: string, output: unknown): GroundedField[] {
   if (typeof output !== "object" || output === null || Array.isArray(output)) {
     throw new LlmError(

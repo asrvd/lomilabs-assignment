@@ -3,11 +3,8 @@ import { DocumentFields, normaliseValue, type ReviewValueBody } from "@lomi/shar
 import { AppError } from "../lib/errors";
 import { valueInclude } from "./documents.service";
 
-/**
- * Records a review for a value and moves its status, atomically. Only values on
- * the current, extracted version of a document can be reviewed. Re-reviewing is
- * allowed (latest review wins); the full history stays in `Review`.
- */
+// Re-reviewing is allowed on purpose: the latest review wins, and the full
+// history stays in `Review`.
 export async function applyReview(valueId: string, input: ReviewValueBody) {
   return prisma.$transaction(async (tx) => {
     const value = await tx.extractedValue.findUnique({

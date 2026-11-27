@@ -37,9 +37,6 @@ export async function createDocument({ type, title, file }: CreateDocumentInput)
   return { document, version };
 }
 
-// ---------------------------------------------------------------------------
-// Reads
-
 const latestReview = {
   orderBy: { createdAt: "desc" },
   take: 1,
@@ -102,10 +99,6 @@ export async function listDocuments() {
     });
 }
 
-/**
- * Loads a document pinned to one version (the current one when `versionNumber` is
- * omitted), with its version list, values (plus lineage) and progress counts.
- */
 export async function getDocumentAtVersion(documentId: string, versionNumber?: number) {
   const document = await prisma.document.findUnique({
     where: { id: documentId },

@@ -12,8 +12,6 @@ export { normaliseField, normaliseValue, type FinalField, type NormaliseResult }
 
 export type ExtractionResult = LlmExtraction & { values: FinalField[] }
 
-// LLM call -> evidence grounding -> normalisation. One FinalField per
-// expected field for the document type; gaps carry a gapReason.
 export async function extractFields(
   type: DocumentType,
   text: string,
