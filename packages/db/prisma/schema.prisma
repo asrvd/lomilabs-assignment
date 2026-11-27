@@ -69,6 +69,7 @@ model ExtractionRun {
   version     DocumentVersion @relation(fields: [versionId], references: [id])
   model       String
   prompt      String
+  promptVersion String?
   rawResponse Json?
   error       String?
   startedAt   DateTime        @default(now())
@@ -84,7 +85,9 @@ model ExtractedValue {
   field           String
   value           String?         // null = gap; normalised form
   rawValue        String?         // value as the LLM returned it, pre-normalisation
-  evidence       String?
+  evidence        String?
+  evidenceContext String?
+  evidenceChanged Boolean   @default(false)
   gapReason       String?
   status          ValueStatus     @default(pending)  // only written via applyReview()
   previousValueId String?         // same field on the previous version

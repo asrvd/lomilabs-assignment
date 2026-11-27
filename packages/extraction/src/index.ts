@@ -21,3 +21,5 @@ export async function extractFields(
   const values = groundOutput(type, text, llm.output).map(normaliseField)
   return { ...llm, values }
 }
+
+export * from "./diff"

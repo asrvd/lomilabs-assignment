@@ -18,13 +18,14 @@ export type FinalField = {
   value: string | null
   rawValue: string | null
   evidence: string | null
+  evidenceContext: string | null
   gapReason: string | null
 }
 
 // A value that can't be normalised becomes a gap, but keeps its rawValue and
 // evidence so the reviewer can see what the model found and correct it.
 export function normaliseField(g: GroundedField): FinalField {
-  const base = { field: g.def.field, rawValue: g.rawValue, evidence: g.evidence }
+  const base = { field: g.def.field, rawValue: g.rawValue, evidence: g.evidence, evidenceContext: g.evidenceContext }
   if (g.rawValue === null || g.gapReason !== null) {
     return { ...base, value: null, gapReason: g.gapReason ?? NO_REASON_GIVEN }
   }

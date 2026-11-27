@@ -2,20 +2,20 @@ import { prisma, type Prisma } from "@lomi/db"
 import {
   DEFAULT_MODEL,
   extractFields,
+  isUnchanged,
   LlmError,
   parsePdf,
   renderPrompt,
 } from "@lomi/extraction"
-import { EXTRACT_QUEUE, type ExtractJob, EXTRACT_JOB_OPTIONS } from "@lomi/shared"
+import {
+  EXTRACT_JOB_OPTIONS,
+  EXTRACT_QUEUE,
+  type ExtractJob,
+} from "@lomi/shared"
 import { storage } from "@lomi/storage"
 import { type Job, Queue, UnrecoverableError, Worker } from "bullmq"
 
-import {
-  isNotFound,
-  missingFile,
-  toFailure,
-  unreadablePdf,
-} from "./failure"
+import { isNotFound, missingFile, toFailure, unreadablePdf } from "./failure"
 
 const redisUrl = process.env.REDIS_URL
 if (!redisUrl) throw new Error("REDIS_URL is not set")
@@ -59,7 +59,70 @@ function startHeartbeat(versionId: string) {
   return () => clearInterval(timer)
 }
 
-async function loadText(version: { id: string; filePath: string; parsedText: string | null }) {
+async function carryOver(
+  tx: Prisma.TransactionClient,
+  version: { documentId: string; version: number },
+  newValues: {
+    id: string
+    field: string
+    value: string | null
+    evidence: string | null
+    evidenceContext: string | null
+  }[]
+) {
+  const prev = await tx.documentVersion.findFirst({
+    where: {
+      documentId: version.documentId,
+      version: { lt: version.version },
+      status: "extracted",
+    },
+    orderBy: { version: "desc" },
+    include: {
+      values: {
+        include: { reviews: { orderBy: { createdAt: "desc" }, take: 1 } },
+      },
+    },
+  })
+  if (!prev) return
+
+  const prevByField = new Map(prev.values.map((v) => [v.field, v]))
+
+  for (const next of newValues) {
+    const old = prevByField.get(next.field)
+    if (!old) continue
+
+    const unchanged = isUnchanged(old, next)
+    const review = old.reviews[0]
+    const carry = unchanged && review !== undefined
+
+    await tx.extractedValue.update({
+      where: { id: next.id },
+      data: {
+        previousValueId: old.id,
+        evidenceChanged: !unchanged,
+        ...(carry && { status: "carried_over" }),
+      },
+    })
+
+    if (carry) {
+      await tx.review.create({
+        data: {
+          valueId: next.id,
+          action: review.action,
+          correctedValue: review.correctedValue,
+          note: review.note,
+          carriedFromReviewId: review.id,
+        },
+      })
+    }
+  }
+}
+
+async function loadText(version: {
+  id: string
+  filePath: string
+  parsedText: string | null
+}) {
   if (version.parsedText) return version.parsedText
 
   let file: Buffer
@@ -153,11 +216,15 @@ async function processExtraction(job: Job<ExtractJob>) {
         where: { id: versionId, status: "extracting" },
         data: { status: "extracted", heartbeatAt: null },
       })
+
       if (done.count === 0) return // superseded
-      await tx.extractedValue.createMany({
+
+      const created = await tx.extractedValue.createManyAndReturn({
         data: extractedFields.values.map((v) => ({ versionId, ...v })),
         skipDuplicates: true,
       })
+
+      await carryOver(tx, version, created)
     })
   } catch (err) {
     const failure = toFailure(err)
@@ -238,7 +305,11 @@ worker.on("error", (err) => {
 })
 
 worker.on("failed", (job, err) => {
-  if (job && (err instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1))) {
+  if (
+    job &&
+    (err instanceof UnrecoverableError ||
+      job.attemptsMade >= (job.opts.attempts ?? 1))
+  ) {
     console.error(`job ${job.id} gave up: ${err.message}`)
   }
 })
