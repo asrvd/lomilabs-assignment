@@ -15,17 +15,13 @@ import {
   missingFile,
   toFailure,
   unreadablePdf,
-} from "./failure.js"
+} from "./failure"
 
 const redisUrl = process.env.REDIS_URL
 if (!redisUrl) throw new Error("REDIS_URL is not set")
 
 const connection = { url: redisUrl, maxRetriesPerRequest: null }
 
-// Crash recovery timing. A live worker refreshes heartbeatAt every
-// HEARTBEAT_MS; a version whose heartbeat is older than STALE_MS is treated as
-// abandoned and re-queued by the sweep, which runs every SWEEP_MS. Worst case
-// from crash to re-queue is about STALE_MS + SWEEP_MS.
 const HEARTBEAT_MS = 5_000
 const STALE_MS = 20_000
 const SWEEP_MS = 10_000
@@ -111,9 +107,6 @@ async function processExtraction(job: Job<ExtractJob>) {
 
     const parsedText = await loadText(version)
 
-    // One ExtractionRun per LLM attempt: opened before the call so a crash
-    // mid-call still leaves a row (closed later by the sweep), closed here
-    // with the raw response or the error.
     const model = DEFAULT_MODEL
     const run = await prisma.extractionRun.create({
       data: {
@@ -149,7 +142,6 @@ async function processExtraction(job: Job<ExtractJob>) {
     await prisma.extractionRun.update({
       where: { id: run.id },
       data: {
-        // Actual model id the API answered with (may differ from an alias).
         model: extractedFields.model,
         rawResponse: extractedFields.rawResponse as Prisma.InputJsonValue,
         finishedAt: new Date(),
@@ -173,8 +165,6 @@ async function processExtraction(job: Job<ExtractJob>) {
     const attempt = job.attemptsMade + 1
     const willRetry = failure.retryable && attempt < maxAttempts
 
-    // While a retry is pending the version goes back to "queued" (keeping the
-    // last error for context) so the UI doesn't show a failure that isn't final.
     await prisma.documentVersion.updateMany({
       where: { id: versionId, status: "extracting" },
       data: {
@@ -247,7 +237,6 @@ worker.on("error", (err) => {
   console.error("worker error", err)
 })
 
-// Details are logged in processExtraction; this only records the final state.
 worker.on("failed", (job, err) => {
   if (job && (err instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1))) {
     console.error(`job ${job.id} gave up: ${err.message}`)

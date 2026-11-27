@@ -1,8 +1,5 @@
 import { LlmError } from "@lomi/extraction"
 
-// A failed extraction step, described two ways: `message` is what the person
-// reviewing the document sees (DocumentVersion.error), `detail` is the
-// technical cause for logs and ExtractionRun.error.
 export class ExtractionFailure extends Error {
   readonly detail: string
 
