@@ -7,3 +7,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   msw: false
+  msgpackr-extract: false
+  '@prisma/engines': true
+  prisma: true

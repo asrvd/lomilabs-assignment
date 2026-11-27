@@ -4,14 +4,18 @@
   "private": true,
   "scripts": {
     "build": "turbo build",
+    "infra": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down",
     "dev": "turbo dev",
     "lint": "turbo lint",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
     "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "db:migrate": "pnpm --filter @lomi/db db:migrate"
   },
   "devDependencies": {
-    "@workspace/eslint-config": "workspace:*",
-    "@workspace/typescript-config": "workspace:*",
+    "@lomi/eslint-config": "workspace:*",
+    "@lomi/typescript-config": "workspace:*",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "^2.11.11",
@@ -19,6 +23,6 @@
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=20.19.0"
   }
 }

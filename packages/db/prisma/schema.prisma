@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocumentType {
+  invoice
+  lease
+  market_report
+}
+
+enum VersionStatus {
+  queued
+  extracting
+  extracted
+  failed
+  superseded // v2 and v1 were uploaded simultaneously
+}
+
+enum ValueStatus {
+  pending
+  approved
+  corrected
+  carried_over
+}
+
+enum ReviewAction {
+  approved
+  corrected
+}
+
+model Document {
+  id        String            @id @default(cuid())
+  type      DocumentType
+  title     String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  versions  DocumentVersion[]
+}
+
+model DocumentVersion {
+  id          String           @id @default(cuid())
+  documentId  String
+  document    Document         @relation(fields: [documentId], references: [id])
+  version     Int
+  filePath    String
+  fileHash    String
+  parsedText  String?          // null until parsed; frozen once set
+  status      VersionStatus    @default(queued)
+  error       String?          // last failure reason, shown in UI
+  attempts    Int              @default(0)
+  heartbeatAt DateTime?        // stale = worker died mid-extraction
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  values      ExtractedValue[]
+  runs        ExtractionRun[]
+
+  @@unique([documentId, version])
+  @@index([status, heartbeatAt])  // recovery sweep query
+}
+
+model ExtractionRun {
+  id          String          @id @default(cuid())
+  versionId   String
+  version     DocumentVersion @relation(fields: [versionId], references: [id])
+  model       String
+  prompt      String
+  rawResponse Json?
+  error       String?
+  startedAt   DateTime        @default(now())
+  finishedAt  DateTime?
+
+  @@index([versionId])
+}
+
+model ExtractedValue {
+  id              String          @id @default(cuid())
+  versionId       String
+  version         DocumentVersion @relation(fields: [versionId], references: [id])
+  field           String
+  value           String?         // null = gap
+  evidence        String?
+  gapReason       String?
+  status          ValueStatus     @default(pending)  // only written via applyReview()
+  previousValueId String?         // same field on the previous version
+  previousValue   ExtractedValue? @relation("ValueLineage", fields: [previousValueId], references: [id])
+  nextValues      ExtractedValue[] @relation("ValueLineage")
+  createdAt       DateTime        @default(now())
+  reviews         Review[]
+
+  @@unique([versionId, field])    // no duplicate values per version
+  @@index([versionId, status])    // progress counts
+}
+
+model Review {
+  id                  String         @id @default(cuid())
+  valueId             String
+  value               ExtractedValue @relation(fields: [valueId], references: [id])
+  action              ReviewAction
+  correctedValue      String?
+  note                String?
+  carriedFromReviewId String?
+  carriedFrom         Review?        @relation("CarryOver", fields: [carriedFromReviewId], references: [id])
+  carriedTo           Review[]       @relation("CarryOver")
+  createdAt           DateTime       @default(now())
+
+  @@index([valueId, createdAt])
+}

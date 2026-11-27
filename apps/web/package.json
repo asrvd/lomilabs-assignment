@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "@lomi/web",
   "version": "0.0.1",
   "type": "module",
   "private": true,
@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@workspace/ui": "workspace:*",
+    "@lomi/ui": "workspace:*",
+    "@lomi/shared": "workspace:*",
     "lucide-react": "^1.80.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
@@ -24,8 +25,8 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@workspace/eslint-config": "workspace:^",
-    "@workspace/typescript-config": "workspace:*",
+    "@lomi/eslint-config": "workspace:^",
+    "@lomi/typescript-config": "workspace:*",
     "eslint": "^10",
     "typescript": "^5"
   }

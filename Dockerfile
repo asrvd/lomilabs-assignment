@@ -1,0 +1,18 @@
+FROM node:22-slim AS base
+RUN corepack enable
+WORKDIR /app
+
+# Prune the monorepo down to one app and its deps
+FROM base AS pruner
+ARG APP
+COPY . .
+RUN pnpm dlx turbo@2 prune ${APP} --docker
+
+FROM base AS builder
+ARG APP
+COPY --from=pruner /app/out/json/ .
+RUN pnpm install --frozen-lockfile
+COPY --from=pruner /app/out/full/ .
+RUN pnpm turbo build --filter=${APP}...
+ENV APP=${APP}
+CMD pnpm --filter ${APP} start

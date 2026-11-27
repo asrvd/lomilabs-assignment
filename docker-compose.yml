@@ -1,0 +1,62 @@
+x-env: &env
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/lomi
+  REDIS_URL: redis://redis:6379
+  UPLOAD_DIR: /data/uploads
+  GEMINI_API_KEY: ${GEMINI_API_KEY}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lomi
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+
+  migrate:
+    build: { context: ., args: { APP: "@lomi/db" } }
+    environment: *env
+    command: pnpm --filter @lomi/db db:deploy
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., args: { APP: "@lomi/api" } }
+    environment: *env
+    ports: ["4000:4000"]
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., args: { APP: "@lomi/worker" } }
+    environment: *env
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., args: { APP: "@lomi/web" } }
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  uploads:
