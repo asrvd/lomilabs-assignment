@@ -79,6 +79,25 @@ const DocumentController = {
     )
     res.json(toDocumentVersionDetail(result))
   },
+
+  createDocumentVersion: async (
+    req: Request,
+    res: Response<UploadResponse | ApiError>
+  ) => {
+    const params = parseOr400(IdParams, req.params, res)
+    if (!params) return
+
+    if (!req.file) {
+      res.status(400).json({ error: "no_file", message: "no file uploaded" })
+      return
+    }
+
+    const result = await documentsService.createVersion(
+      params.id,
+      req.file.buffer
+    )
+    res.status(202).json(toUploadResponse(result))
+  },
 }
 
 export default DocumentController

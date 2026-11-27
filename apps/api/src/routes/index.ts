@@ -22,4 +22,10 @@ router.get(
 
 router.post("/values/:id/review", ValueController.reviewValue)
 
+router.post(
+  "/documents/:id/versions",
+  uploadPdf,
+  DocumentController.createDocumentVersion
+)
+
 export default router
