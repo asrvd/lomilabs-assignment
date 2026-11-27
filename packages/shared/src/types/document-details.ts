@@ -30,7 +30,7 @@ export type ValueView = {
   evidence: string | null;
   gapReason: string | null;
   status: ValueStatus;
-  finalValue: string | null;         // correctedValue if corrected, else value
+  finalValue: string | null;         // latest review's correctedValue if any, else value
   latestReview: ReviewView | null;
   previous: PreviousValueView | null;
   changed: boolean;

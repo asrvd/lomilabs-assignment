@@ -12,6 +12,11 @@ export async function applyReview(valueId: string, input: ReviewValueBody) {
       select: {
         id: true,
         field: true,
+        reviews: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { correctedValue: true },
+        },
         version: {
           select: {
             id: true,
@@ -39,7 +44,9 @@ export async function applyReview(valueId: string, input: ReviewValueBody) {
       field: value.field,
       type: "string" as const,
     };
-    let correctedValue: string | null = null;
+    // Approving after a correction confirms the corrected value, not the raw
+    // extraction, so the correction is kept.
+    let correctedValue: string | null = value.reviews[0]?.correctedValue ?? null;
     if (input.action === "corrected") {
       // Store corrections in the same canonical form as extracted values.
       const res = normaliseValue(def, input.correctedValue, { allowBarePercent: true });

@@ -2,9 +2,9 @@ import { prisma, type Prisma } from "@lomi/db"
 import {
   DEFAULT_MODEL,
   extractFields,
-  isUnchanged,
   LlmError,
   parsePdf,
+  planCarryOver,
   renderPrompt,
 } from "@lomi/extraction"
 import {
@@ -85,29 +85,22 @@ async function carryOver(
   })
   if (!prev) return
 
-  const prevByField = new Map(prev.values.map((v) => [v.field, v]))
-
-  for (const next of newValues) {
-    const old = prevByField.get(next.field)
-    if (!old) continue
-
-    const unchanged = isUnchanged(old, next)
-    const review = old.reviews[0]
-    const carry = unchanged && review !== undefined
+  for (const plan of planCarryOver(prev.values, newValues)) {
+    const review = plan.carriedReview
 
     await tx.extractedValue.update({
-      where: { id: next.id },
+      where: { id: plan.valueId },
       data: {
-        previousValueId: old.id,
-        evidenceChanged: !unchanged,
-        ...(carry && { status: "carried_over" }),
+        previousValueId: plan.previousValueId,
+        evidenceChanged: plan.evidenceChanged,
+        ...(review && { status: "carried_over" }),
       },
     })
 
-    if (carry) {
+    if (review) {
       await tx.review.create({
         data: {
-          valueId: next.id,
+          valueId: plan.valueId,
           action: review.action,
           correctedValue: review.correctedValue,
           note: review.note,

@@ -75,7 +75,7 @@ function toReviewView(r: Review | undefined): ReviewView | null {
 }
 
 function finalValue(value: string | null, review: ReviewView | null) {
-  return review?.action === "corrected" ? review.correctedValue : value;
+  return review?.correctedValue ?? value;
 }
 
 export function toValueView(v: ValueWithLineage, fieldType: ValueView["type"]): ValueView {
@@ -102,9 +102,7 @@ export function toValueView(v: ValueWithLineage, fieldType: ValueView["type"]): 
     finalValue: finalValue(v.value, latestReview),
     latestReview,
     previous,
-    // TODO: revisit once carry-over is implemented — decide whether this should
-    // compare final (reviewed) values and how carried_over values count.
-    changed: previous !== null && previous.value !== v.value,
+    changed: v.evidenceChanged,
   };
 }
 
