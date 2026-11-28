@@ -1,5 +1,5 @@
 x-env: &env
-  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/lomi
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/lomi
   REDIS_URL: redis://redis:6379
   UPLOAD_DIR: /data/uploads
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY}
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: lomi
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:

@@ -52,7 +52,7 @@ pnpm turbo build lint typecheck test
 Point an A record for `lomi.asrvd.dev` at a VM with Docker and ports 80/443 open, then:
 
 ```sh
-cp .env.example .env    # set ANTHROPIC_API_KEY and POSTGRES_PASSWORD
+cp .env.example .env    # set ANTHROPIC_API_KEY
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
