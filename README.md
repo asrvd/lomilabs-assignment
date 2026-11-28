@@ -47,6 +47,19 @@ pnpm dev                          # api + worker + web + package watchers via tu
 pnpm turbo build lint typecheck test
 ```
 
+### Production deploy (Caddy)
+
+Point an A record for `lomi.asrvd.dev` at a VM with Docker and ports 80/443 open, then:
+
+```sh
+cp .env.example .env    # set ANTHROPIC_API_KEY and POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Caddy is the only service with published ports and gets a Let's Encrypt certificate for the host. It serves the UI at `https://lomi.asrvd.dev` and proxies `https://lomi.asrvd.dev/api/*` to the API with the `/api` prefix stripped. The UI and API share an origin, so CORS doesn't come into play. Override the host with `DOMAIN`.
+
+`NEXT_PUBLIC_API_URL` is inlined into the client bundle by `next build`, so the compose file passes it as a **build arg** (`https://$DOMAIN/api`). If you change `DOMAIN`, rebuild `web`.
+
 ## Stack
 
 | Layer | Choice |
@@ -218,4 +231,4 @@ Recovery behaviour (crash, `FLUSHALL`, supersede race, bad key, corrupt PDF, rev
 
 ## How I worked with AI
 
-I used Claude Code as my coding agent ([session logs](https://gist.github.com/asrvd/55417d1b8b98a281055d958aba7255c1)), and Claude chat for design discussion: schema, recovery strategy, the carry-over rule and trade-offs. I made the design decisions and the agent did most of the implementation, with each diff reviewed. Several fixes above came from me pushing back on the agent's first version, for example the read-time duplicate filter, the "approve" semantics and the duplicate-check scope.
+I used Claude Code as my coding agent ([session logs](https://gist.github.com/asrvd/55417d1b8b98a281055d958aba7255c1)), and Claude chat for design discussion: schema, recovery strategy, the carry-over rule and trade-offs. I made the design decisions and the agent did most of the implementation, with each diff reviewed.

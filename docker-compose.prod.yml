@@ -1,0 +1,89 @@
+x-env: &env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/lomi
+  REDIS_URL: redis://redis:6379
+  UPLOAD_DIR: /data/uploads
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY}
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-lomi.asrvd.dev}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, api]
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: lomi
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+
+  migrate:
+    build: { context: ., args: { APP: "@lomi/db" } }
+    environment:
+      <<: *env
+      FIXTURES_DIR: /fixtures
+    command: sh -c "pnpm --filter @lomi/db db:deploy && pnpm --filter @lomi/db db:seed"
+    volumes:
+      - ./fixtures:/fixtures:ro
+      - uploads:/data/uploads
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., args: { APP: "@lomi/api" } }
+    restart: unless-stopped
+    environment: *env
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., args: { APP: "@lomi/worker" } }
+    restart: unless-stopped
+    environment: *env
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      args:
+        APP: "@lomi/web"
+        NEXT_PUBLIC_API_URL: https://${DOMAIN:-lomi.asrvd.dev}/api
+    restart: unless-stopped
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  caddy_data:
+  caddy_config:
