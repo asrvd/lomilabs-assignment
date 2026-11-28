@@ -43,6 +43,7 @@ services:
       retries: 20
 
   migrate:
+    restart: on-failure
     build: { context: ., args: { APP: "@lomi/db" } }
     environment:
       <<: *env

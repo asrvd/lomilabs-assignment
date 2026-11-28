@@ -6,6 +6,7 @@ x-env: &env
 
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:17
     environment:
       POSTGRES_USER: postgres
@@ -19,6 +20,7 @@ services:
       retries: 20
 
   redis:
+    restart: unless-stopped
     image: redis:7
     ports: ["6379:6379"]
     healthcheck:
@@ -27,6 +29,7 @@ services:
       retries: 20
 
   migrate:
+    restart: on-failure
     build: { context: ., args: { APP: "@lomi/db" } }
     environment:
       <<: *env
@@ -39,6 +42,7 @@ services:
       postgres: { condition: service_healthy }
 
   api:
+    restart: unless-stopped
     build: { context: ., args: { APP: "@lomi/api" } }
     environment: *env
     ports: ["4000:4000"]
@@ -48,6 +52,7 @@ services:
       redis: { condition: service_healthy }
 
   worker:
+    restart: unless-stopped
     build: { context: ., args: { APP: "@lomi/worker" } }
     environment: *env
     volumes: [uploads:/data/uploads]
@@ -56,6 +61,7 @@ services:
       redis: { condition: service_healthy }
 
   web:
+    restart: unless-stopped
     build:
       context: .
       args:
