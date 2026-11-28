@@ -20,11 +20,16 @@ import {
   SelectValue,
 } from "@lomi/ui/components/select"
 import { useForm } from "@tanstack/react-form"
+import { useIsMutating } from "@tanstack/react-query"
 import { UploadIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
-import { useCreateDocument, useCreateVersion } from "@/lib/queries"
+import {
+  uploadMutationKey,
+  useCreateDocument,
+  useCreateVersion,
+} from "@/lib/queries"
 
 const typeLabels: Record<DocumentType, string> = {
   invoice: "Invoice",
@@ -44,10 +49,18 @@ type Props =
 export function UploadDialog(props: Props) {
   const [open, setOpen] = useState(false)
   const isVersion = props.mode === "version"
+  const uploading = useIsMutating({ mutationKey: uploadMutationKey }) > 0
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && uploading) return
+        setOpen(next)
+      }}
+    >
       <DialogTrigger
+        disabled={uploading}
         render={
           <Button variant={isVersion ? "outline" : "default"} size="sm" />
         }
@@ -99,59 +112,65 @@ function DocumentForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        void form.handleSubmit()
+        void form.handleSubmit().catch(() => {})
       }}
     >
-      <form.Field name="type">
-        {(field) => (
-          <div className="grid gap-2">
-            <Label>Type</Label>
-            <Select
-              items={typeItems}
-              value={field.state.value}
-              onValueChange={(v) => v && field.handleChange(v)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {typeItems.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </form.Field>
+      <fieldset disabled={create.isPending} className="grid gap-4">
+        <form.Field name="type">
+          {(field) => (
+            <div className="grid gap-2">
+              <Label>Type</Label>
+              <Select
+                items={typeItems}
+                value={field.state.value}
+                onValueChange={(v) => v && field.handleChange(v)}
+                disabled={create.isPending}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {typeItems.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </form.Field>
 
-      <form.Field name="title">
-        {(field) => (
-          <div className="grid gap-2">
-            <Label htmlFor={field.name}>
-              Title <span className="text-muted-foreground">(optional)</span>
-            </Label>
-            <Input
+        <form.Field name="title">
+          {(field) => (
+            <div className="grid gap-2">
+              <Label htmlFor={field.name}>
+                Title <span className="text-muted-foreground">(optional)</span>
+              </Label>
+              <Input
+                id={field.name}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+                placeholder="Defaults to the file name"
+              />
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="file" validators={{ onSubmit: requirePdf }}>
+          {(field) => (
+            <PdfInput
               id={field.name}
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              onBlur={field.handleBlur}
-              placeholder="Defaults to the file name"
+              error={field.state.meta.errors[0]}
+              onChange={(f) => {
+                create.reset()
+                field.handleChange(f)
+              }}
             />
-          </div>
-        )}
-      </form.Field>
-
-      <form.Field name="file" validators={{ onSubmit: requirePdf }}>
-        {(field) => (
-          <PdfInput
-            id={field.name}
-            error={field.state.meta.errors[0]}
-            onChange={field.handleChange}
-          />
-        )}
-      </form.Field>
+          )}
+        </form.Field>
+      </fieldset>
 
       {create.error && (
         <p className="text-sm text-destructive">{create.error.message}</p>
@@ -160,8 +179,11 @@ function DocumentForm({ onDone }: { onDone: () => void }) {
       <DialogFooter>
         <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
           {([canSubmit, isSubmitting]) => (
-            <Button type="submit" disabled={!canSubmit || isSubmitting}>
-              {isSubmitting ? "Uploading…" : "Upload"}
+            <Button
+              type="submit"
+              disabled={!canSubmit || isSubmitting || create.isPending}
+            >
+              {isSubmitting || create.isPending ? "Uploading…" : "Upload"}
             </Button>
           )}
         </form.Subscribe>
@@ -193,18 +215,23 @@ function VersionForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
-        void form.handleSubmit()
+        void form.handleSubmit().catch(() => {})
       }}
     >
-      <form.Field name="file" validators={{ onSubmit: requirePdf }}>
-        {(field) => (
-          <PdfInput
-            id={field.name}
-            error={field.state.meta.errors[0]}
-            onChange={field.handleChange}
-          />
-        )}
-      </form.Field>
+      <fieldset disabled={upload.isPending} className="grid gap-4">
+        <form.Field name="file" validators={{ onSubmit: requirePdf }}>
+          {(field) => (
+            <PdfInput
+              id={field.name}
+              error={field.state.meta.errors[0]}
+              onChange={(f) => {
+                upload.reset()
+                field.handleChange(f)
+              }}
+            />
+          )}
+        </form.Field>
+      </fieldset>
       <p className="text-xs text-muted-foreground">
         Reviews on unchanged fields carry over automatically.
       </p>
@@ -214,8 +241,11 @@ function VersionForm({
       <DialogFooter>
         <form.Subscribe selector={(s) => [s.canSubmit, s.isSubmitting]}>
           {([canSubmit, isSubmitting]) => (
-            <Button type="submit" disabled={!canSubmit || isSubmitting}>
-              {isSubmitting ? "Uploading…" : "Upload"}
+            <Button
+              type="submit"
+              disabled={!canSubmit || isSubmitting || upload.isPending}
+            >
+              {isSubmitting || upload.isPending ? "Uploading…" : "Upload"}
             </Button>
           )}
         </form.Subscribe>

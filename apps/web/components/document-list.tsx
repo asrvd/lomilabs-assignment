@@ -42,7 +42,7 @@ export function DocumentList() {
         <div>
           <h1 className="text-xl font-semibold">Documents</h1>
           {data && (
-            <p className="text-sm text-muted-foreground">
+            <p className="font-mono text-xs text-muted-foreground">
               {needsReview === 0 && failed === 0
                 ? "Nothing needs your attention."
                 : [
@@ -105,7 +105,7 @@ export function DocumentList() {
                 </TableCell>
                 <TableCell
                   className={cn(
-                    "pr-4",
+                    "pr-4 font-mono text-xs",
                     d.progress.pending > 0
                       ? "font-medium text-amber-700 dark:text-amber-300"
                       : "text-muted-foreground"

@@ -10,9 +10,13 @@ import { api } from "./api"
 
 const POLL_MS = 2000
 
+export const uploadMutationKey = ["upload"] as const
+
 export const queryKeys = {
   documents: ["documents"] as const,
   document: (id: string) => ["documents", id] as const,
+  version: (id: string, version: number) =>
+    ["documents", id, "versions", version] as const,
 }
 
 export function isProcessing(status: VersionStatus) {
@@ -41,6 +45,18 @@ export function useDocument(id: string) {
   })
 }
 
+export function useDocumentVersion(id: string, version: number | null) {
+  return useQuery({
+    queryKey: queryKeys.version(id, version ?? 0),
+    queryFn: () => api.getDocumentVersion(id, version!),
+    enabled: version !== null,
+    refetchInterval: (query) => {
+      const status = query.state.data?.version.status
+      return status && isProcessing(status) ? POLL_MS : false
+    },
+  })
+}
+
 function invalidateDocument(qc: QueryClient, id: string) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: queryKeys.document(id) }),
@@ -51,6 +67,7 @@ function invalidateDocument(qc: QueryClient, id: string) {
 export function useCreateDocument() {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: uploadMutationKey,
     mutationFn: api.createDocument,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.documents }),
   })
@@ -59,6 +76,7 @@ export function useCreateDocument() {
 export function useCreateVersion(id: string) {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: uploadMutationKey,
     mutationFn: (file: File) => api.createVersion(id, file),
     onSuccess: () => invalidateDocument(qc, id),
   })

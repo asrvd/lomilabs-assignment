@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { Geist_Mono, Inter } from "next/font/google"
+import { Geist_Mono, Outfit } from "next/font/google"
 
 import "@lomi/ui/globals.css"
 import { Providers } from "@/components/providers"
-import { cn } from "@lomi/ui/lib/utils";
+import { cn } from "@lomi/ui/lib/utils"
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'})
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-sans" })
 
 export const metadata: Metadata = { title: "Review" }
 
@@ -23,7 +23,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        outfit.variable
+      )}
     >
       <body>
         <Providers>{children}</Providers>

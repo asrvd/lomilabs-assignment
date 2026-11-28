@@ -1,0 +1,6 @@
+.pdf-viewer .textLayer .evidence-mark {
+  background: rgb(250 204 21 / 0.45);
+  color: transparent;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px rgb(250 204 21 / 0.45);
+}

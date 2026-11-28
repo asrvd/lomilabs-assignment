@@ -20,6 +20,10 @@ router.get(
   DocumentController.getDocumentVersion
 )
 
+router.get(
+  "/documents/:id/versions/:version/file",
+  DocumentController.getVersionFile
+)
 router.post("/documents/:id/retry", DocumentController.retryDocument)
 
 router.post("/values/:id/review", ValueController.reviewValue)

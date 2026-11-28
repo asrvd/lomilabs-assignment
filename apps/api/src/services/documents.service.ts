@@ -24,9 +24,21 @@ export async function createDocument({
     throw new AppError(400, "invalid_file", "File is not a valid PDF")
   }
 
+  const fileHash = createHash("sha256").update(file).digest("hex")
+  const existing = await prisma.documentVersion.findFirst({
+    where: { fileHash },
+    select: { version: true, document: { select: { title: true } } },
+  })
+  if (existing) {
+    throw new AppError(
+      409,
+      "duplicate",
+      `This file was already uploaded as v${existing.version} of "${existing.document.title}"`
+    )
+  }
+
   const documentId = randomUUID()
   const filePath = `documents/${documentId}/v1.pdf`
-  const fileHash = createHash("sha256").update(file).digest("hex")
 
   await storage.put(filePath, file)
 
@@ -256,4 +268,16 @@ export async function retryLatestVersion(documentId: string) {
   await enqueueExtraction(version.id)
 
   return { document: latest.document, version }
+}
+
+export async function getVersionFile(
+  documentId: string,
+  versionNumber: number
+) {
+  const version = await prisma.documentVersion.findUnique({
+    where: { documentId_version: { documentId, version: versionNumber } },
+    select: { filePath: true },
+  })
+  if (!version) throw new AppError(404, "not_found", "Version not found")
+  return storage.get(version.filePath)
 }

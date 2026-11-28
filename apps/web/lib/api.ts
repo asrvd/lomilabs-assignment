@@ -2,6 +2,7 @@ import type {
   ApiError,
   DocumentDetail,
   DocumentListItem,
+  DocumentVersionDetail,
   DocumentType,
   ReviewValueBody,
   UploadResponse,
@@ -40,6 +41,12 @@ export const api = {
   listDocuments: () => request<DocumentListItem[]>("/documents"),
 
   getDocument: (id: string) => request<DocumentDetail>(`/documents/${id}`),
+
+  getDocumentVersion: (id: string, version: number) =>
+    request<DocumentVersionDetail>(`/documents/${id}/versions/${version}`),
+
+  versionFileUrl: (id: string, version: number) =>
+    `${API_URL}/documents/${id}/versions/${version}/file`,
 
   createDocument: (input: {
     type: DocumentType

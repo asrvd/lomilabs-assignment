@@ -29,15 +29,32 @@ async function seedDocument(fixture: Fixture) {
   const v1 = fixture.versions.find((v) => v.version === 1)
   if (!v1) throw new Error(`${fixture.id}: fixture has no version 1`)
 
-  const existing = await prisma.document.findUnique({
-    where: { id: fixture.id },
-    select: { id: true },
-  })
-  if (existing) return "skipped"
-
   const file = await readFile(path.join(FIXTURES_DIR, v1.file))
   const filePath = `documents/${fixture.id}/v1.pdf`
   const fileHash = createHash("sha256").update(file).digest("hex")
+
+  // The same file may already be in the db, seeded earlier or uploaded through
+  // the UI (titled by file name); it keeps its id but takes the fixture title.
+  const existing =
+    (await prisma.document.findUnique({
+      where: { id: fixture.id },
+      select: { id: true, title: true },
+    })) ??
+    (
+      await prisma.documentVersion.findFirst({
+        where: { fileHash, version: 1 },
+        orderBy: { createdAt: "asc" },
+        select: { document: { select: { id: true, title: true } } },
+      })
+    )?.document
+  if (existing) {
+    if (existing.title === fixture.title) return "skipped"
+    await prisma.document.update({
+      where: { id: existing.id },
+      data: { title: fixture.title },
+    })
+    return `retitled ${existing.id}`
+  }
 
   // Uploading before the insert means a crash in between only leaves an
   // orphaned file, which the next run overwrites.

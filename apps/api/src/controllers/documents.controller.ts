@@ -80,6 +80,17 @@ const DocumentController = {
     res.json(toDocumentVersionDetail(result))
   },
 
+  getVersionFile: async (req: Request, res: Response<Buffer | ApiError>) => {
+    const params = parseOr400(VersionParams, req.params, res, "invalid_params")
+    if (!params) return
+    const file = await documentsService.getVersionFile(
+      params.id,
+      params.version
+    )
+    res.type("application/pdf").setHeader("Content-Disposition", "inline")
+    res.send(file)
+  },
+
   retryDocument: async (
     req: Request,
     res: Response<UploadResponse | ApiError>
