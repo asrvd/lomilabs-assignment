@@ -2,6 +2,10 @@
 
 PDFs come in, an LLM extracts the expected fields, and a reviewer checks every value against the exact line it came from. When a revised PDF arrives, reviews whose evidence didn't change carry over, and only the changed values go back to a human.
 
+[![Watch the walkthrough](https://www.loom.com/v1/videos/03aa00b3507a497bbecdb45f301a6061/thumbnail.gif)](https://www.loom.com/share/03aa00b3507a497bbecdb45f301a6061)
+
+Excalidraw - https://excalidraw.com/#json=-WCmaRakZvJYyxU_LZp7o,9UVjZucI6iGCl7D9wKgLmA
+
 ![Excalidraw Flowchart](./assets/excalidraw.png)
 
 ## Quick start
