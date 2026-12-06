@@ -202,12 +202,16 @@ On the invoice fixtures, uploading v2 sends exactly `due_date` and `total_amount
 
 ## Tests
 
-`pnpm turbo test` runs:
-- **Grounding:** quote not found, value not in its quote, number reformatting, empty or missing or malformed output → gap with a reason.
-- **Carry-over planning:** all four cases in the table above, plus "only the surrounding text changed".
-- **Normalisation:** money, dates, numbers in words, percentages, and invalid corrections.
+`pnpm turbo test` runs the carry-over planner's unit tests (`packages/extraction/src/diff.test.ts`), the decision that's easiest to get subtly wrong:
+- an unchanged field with a review carries that review over
+- an unchanged field with no review stays pending
+- a changed value goes back to review
+- a changed source line goes back to review, even when the value is the same
+- a field with no previous version gets no history
 
-Recovery behaviour (crash, `FLUSHALL`, supersede race, bad key, corrupt PDF, reviewing a stale version) was tested by hand against the full stack. The next step would be to automate those as integration tests against real Postgres and Redis.
+Grounding and normalisation were checked by hand against the fixtures (paraphrased quotes, values that appear twice, reformatted numbers, gaps, and date, money and percent formats), but don't have unit tests yet. They're pure functions, so they're the cheapest tests to add next.
+
+Recovery behaviour (crash, `FLUSHALL`, supersede race, bad key, corrupt PDF, reviewing a stale version, Redis down at upload) was tested by hand against the full stack. The step after that would be integration tests against real Postgres and Redis (for example with Testcontainers).
 
 ## What I cut, and what I'd do next
 
